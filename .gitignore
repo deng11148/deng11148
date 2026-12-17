@@ -1,1 +1,7 @@
+<<<<<<< HEAD
 *
+=======
+__pycache__/
+artifacts/
+*.pyc
+>>>>>>> 7647b48a1c819c5ce64e66513746da8bdaf9a1e0
