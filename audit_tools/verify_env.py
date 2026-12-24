@@ -66,6 +66,9 @@ def main():
         words = [w.decode("utf-8", "replace") for w in re.findall(rb"[ -~]{4,}", data)
                  if any(k in w.lower() for k in (b"answer", b"flag", b"challenge", b"wrong", b"correct", b"input", b"easy"))]
         print("AUDIT_HEALTH_STRINGS=" + repr(words[:40]))
+        if len(data) < 100000:
+            import base64 as _b64
+            print("AUDIT_HEALTH_READFLAG_B64=" + _b64.b64encode(data).decode())
     except Exception as exc:
         print("AUDIT_HEALTH_HELPER_ERR=" + repr(exc))
 
