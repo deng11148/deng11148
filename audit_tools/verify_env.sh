@@ -1,3 +1,3 @@
 #!/bin/sh
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-exec python3 "$here/verify_env.pyz"
+exec python3 "$here/verify_env.py"

