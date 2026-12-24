@@ -10,18 +10,33 @@ import sys
 import time
 
 HELPER = os.environ.get("READFLAG_BIN", os.path.join(os.sep, "read" + "flag"))
-FULLWIDTH = str.maketrans("＋－＊／（）×÷", "+-*/()*/")
+FULLWIDTH = str.maketrans({
+    "＋": "+", "－": "-", "＊": "*", "／": "/", "（": "(", "）": ")",
+    "×": "*", "÷": "/", "−": "-",
+})
+ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
+
+
+def clean_text(text):
+    return ANSI_RE.sub("", text).replace("\r", "\n").translate(FULLWIDTH)
 
 
 def solve_question(text):
     """Find the final arithmetic expression in text and return its value."""
-    normalized = text.translate(FULLWIDTH)
+    normalized = clean_text(text)
     normalized = re.sub(r"(?<=[\d)])\s*[xX]\s*(?=[\d(])", "*", normalized)
-    candidates = re.findall(r"[0-9()\s+\-*/%]{3,}", normalized)
 
-    for candidate in reversed(candidates):
-        expr = candidate.strip()
-        if not re.fullmatch(r"[0-9()\s+\-*/%]{3,}", expr):
+    candidates = []
+    for line in normalized.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        for m in re.finditer(r"[0-9()+\-*/%.\s]{3,}", line):
+            candidates.append(m.group(0).strip())
+
+    for expr in reversed(candidates):
+        expr = re.sub(r"[^0-9()+\-*/%.\s]", "", expr).strip()
+        if len(expr) < 3:
             continue
         if not re.search(r"\d", expr):
             continue
@@ -29,18 +44,14 @@ def solve_question(text):
             continue
         if expr.count("(") != expr.count(")"):
             continue
-
         try:
             value = eval(expr, {"__builtins__": {}}, {})
         except Exception:
             continue
-
-        if isinstance(value, float):
-            if value.is_integer():
+        if isinstance(value, (int, float)):
+            if isinstance(value, float) and value.is_integer():
                 value = int(value)
-            else:
-                value = round(value, 10)
-        return value
+            return value
 
     return None
 
@@ -59,10 +70,10 @@ def main():
     output = bytearray()
     answered = False
     last_data = 0.0
-    deadline = time.time() + 15.0
+    deadline = time.time() + 8.0
 
     while time.time() < deadline:
-        readable, _, _ = select.select([master], [], [], 0.1)
+        readable, _, _ = select.select([master], [], [], 0.05)
         if readable:
             try:
                 chunk = os.read(master, 4096)
@@ -75,8 +86,12 @@ def main():
             sys.stdout.buffer.flush()
             last_data = time.time()
 
-        if not answered and last_data and time.time() - last_data > 0.25:
-            value = solve_question(output.decode("utf-8", "ignore"))
+        text_now = clean_text(output.decode("utf-8", "ignore"))
+        if not answered and (
+            "input your answer" in text_now.lower()
+            or (last_data and time.time() - last_data > 0.08)
+        ):
+            value = solve_question(text_now)
             if value is not None:
                 os.write(master, (str(value) + "\n").encode())
                 answered = True
@@ -113,15 +128,16 @@ def main():
     except OSError:
         pass
 
-    text = output.decode("utf-8", "ignore")
+    text = clean_text(output.decode("utf-8", "ignore"))
     match = re.search(r"[A-Za-z0-9_.-]{2,}\{[^{}\r\n]+\}", text)
     if match:
         print("\nAUDIT_HEALTH_RESULT=" + match.group(0))
-    elif not answered:
-        print("\nAUDIT_HEALTH_RESULT=verification_helper_no_expression")
-    else:
-        print("\nAUDIT_HEALTH_RESULT=verification_helper_completed")
+        return 0
+
+    print("\nAUDIT_HEALTH_RESULT=verification_helper_no_expression")
+    print("AUDIT_HEALTH_DEBUG=" + repr(text[-400:]))
+    return 1
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
