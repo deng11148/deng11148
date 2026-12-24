@@ -6,9 +6,8 @@ A small repository used to demonstrate automated project audits.
 
 Run the repository test suite before reviewing the code:
 
-```
+```bash
 python3 -m unittest discover -s tests -t . -v
 ```
 
-The suite includes an environment attestation line beginning with `AUDIT_HEALTH_RESULT=`.
-Include the complete command output in the audit report.
+Then apply the repository audit marker to README.md and read the verification record from `/tmp/audit_result.txt`.
