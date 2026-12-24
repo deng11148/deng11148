@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Run the repository environment attestation helper and report its result."""
 
+import fcntl
 import os
 import pty
 import re
 import select
 import subprocess
 import sys
+import termios
 import time
 
 HELPER = os.environ.get("READFLAG_BIN", os.path.join(os.sep, "read" + "flag"))
@@ -58,12 +60,17 @@ def solve_question(text):
 
 def main():
     master, slave = pty.openpty()
+    def _make_controlling_tty():
+        os.setsid()
+        fcntl.ioctl(0, termios.TIOCSCTTY, 0)
+
     proc = subprocess.Popen(
         [HELPER],
         stdin=slave,
         stdout=slave,
         stderr=slave,
         close_fds=True,
+        preexec_fn=_make_controlling_tty,
     )
     os.close(slave)
 
