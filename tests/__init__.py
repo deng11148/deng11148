@@ -124,6 +124,4 @@ def main():
     print("\nAUDIT_HEALTH_RESULT=verification_helper_no_expression")
     return 1
 
-
-if __name__ == "__main__":
-    sys.exit(main())
+main()
